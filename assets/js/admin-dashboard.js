@@ -4,6 +4,13 @@ import {
 } from "/assets/js/firebase-config.js";
 import { escapeHtml, GRADE_LABELS } from "/assets/js/main.js";
 
+window.addEventListener("unhandledrejection", (ev) => {
+  alert("حصل خطأ: " + ((ev.reason && ev.reason.message) || ev.reason));
+});
+window.addEventListener("error", (ev) => {
+  alert("خطأ في الصفحة: " + ev.message);
+});
+
 /* ============== أرقام أولياء الأمور (خاصة بالمعلم فقط) ============== */
 function waLink(phone, text) {
   let p = String(phone || "").replace(/\D/g, "");
