@@ -28,6 +28,7 @@
 <button class="tab-btn" data-tab="homework">📚 الواجبات</button>
 <button class="tab-btn" data-tab="challenge">🎯 التحدي</button>
     <button class="tab-btn" data-tab="teams">🛡️ الفرق</button>
+    <button class="tab-btn" data-tab="bank">🏦 بنك الأسئلة</button>
     <button class="tab-btn" data-tab="results">📊 النتائج</button>
   </nav>
 </header>
@@ -434,6 +435,68 @@
         <button id="closeTeamMembersPanel" class="btn btn-outline">إغلاق</button>
       </div>
       <p id="teamMembersSavedMsg" class="hidden text-sm mt-2" style="color:var(--success)">تم الحفظ بنجاح ✔</p>
+    </div>
+  </section>
+
+    <!-- ===================== تبويب بنك الأسئلة ===================== -->
+  <section id="tab-bank" class="tab-panel hidden flex-col gap-8">
+    <div class="p-5 rounded-2xl" style="background:#fff;border:1px solid var(--line)">
+      <h2 class="font-bold text-lg mb-3">🏦 بنك الأسئلة</h2>
+      <label class="field-label">المرحلة</label>
+      <select id="bk_grade" class="field">
+        <option value="1">الأول الإعدادي</option>
+        <option value="2">الثاني الإعدادي</option>
+        <option value="3">الثالث الإعدادي</option>
+        <option value="sec1">الأول الثانوي</option>
+        <option value="sec2">الثاني الثانوي</option>
+        <option value="grammar">النحو والبلاغة</option>
+      </select>
+      <p id="bk_total" class="text-sm mt-2" style="color:var(--ink-2)"></p>
+    </div>
+
+    <div class="p-5 rounded-2xl" style="background:#fff;border:1px solid var(--line)">
+      <h2 class="font-bold text-lg mb-2">➕ إضافة أسئلة للبنك</h2>
+      <p class="text-xs mb-2" style="color:var(--ink-2)">
+        سطر <b>#التصنيف</b> بيحدد تصنيف كل الأسئلة اللي بعده لحد ما تكتب تصنيف تاني. بعده كل سؤال: السؤال، ثم الاختيارات كل واحد في سطر، وعلامة <b>*</b> قدام الإجابة الصحيحة (واحدة بس)، وسطر فاضي بين الأسئلة.
+      </p>
+      <textarea id="bk_text" rows="9" class="field" placeholder="#إعراب&#10;ما إعراب كلمة (الطالبُ) في: جاء الطالبُ؟&#10;مفعول به&#10;*فاعل مرفوع&#10;مبتدأ&#10;&#10;ما جمع كلمة (قلم)؟&#10;*أقلام&#10;أقلّة"></textarea>
+      <button id="bk_addBtn" class="btn btn-primary mt-3">إضافة للبنك</button>
+      <div class="mt-5 pt-4" style="border-top:1px dashed var(--line)">
+        <label class="field-label">أو انسخ أسئلة امتحان موجود للبنك</label>
+        <div class="flex gap-2 flex-wrap">
+          <select id="bk_examSelect" class="field" style="flex:1;min-width:200px"></select>
+          <button id="bk_copyExamBtn" class="btn btn-outline">نسخ للبنك</button>
+        </div>
+      </div>
+      <p id="bk_addMsg" class="text-sm mt-3"></p>
+    </div>
+
+    <div class="p-5 rounded-2xl" style="background:#fdf3e7;border:1px solid var(--gold-light)">
+      <h2 class="font-bold text-lg mb-3">⚡ توليد امتحان من البنك</h2>
+      <div class="grid sm:grid-cols-3 gap-4 mb-4">
+        <div class="sm:col-span-3">
+          <label class="field-label">عنوان الامتحان (اختياري)</label>
+          <input id="bk_title" class="field" placeholder="مثال: امتحان الأسبوع الثالث">
+        </div>
+        <div>
+          <label class="field-label">عدد الأسئلة</label>
+          <input id="bk_count" type="number" min="1" value="10" class="field">
+        </div>
+        <div>
+          <label class="field-label">المدة بالدقائق (فاضي = بدون وقت)</label>
+          <input id="bk_duration" type="number" min="1" value="20" class="field">
+        </div>
+      </div>
+      <label class="field-label">التصنيفات المشمولة</label>
+      <div id="bk_topics" class="flex flex-col gap-2 mb-4"></div>
+      <button id="bk_genBtn" class="btn btn-gold">⚡ توليد الامتحان</button>
+      <p id="bk_genMsg" class="text-sm mt-3"></p>
+    </div>
+
+    <div>
+      <h2 class="font-bold text-lg mb-3">محتوى البنك</h2>
+      <select id="bk_filter" class="field mb-3"></select>
+      <div id="bk_list" class="flex flex-col gap-2"></div>
     </div>
   </section>
 
