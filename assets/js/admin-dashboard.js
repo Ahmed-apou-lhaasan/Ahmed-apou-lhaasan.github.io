@@ -1031,3 +1031,259 @@ document.getElementById("saveTeamMembersBtn").addEventListener("click", async ()
 
 loadChallengeAdmin();
 loadTeamsAdmin();
+
+/* =====================================================================
+   بنك الأسئلة + توليد امتحان تلقائي
+   ===================================================================== */
+(function questionBankModule() {
+  const bkGrade = document.getElementById("bk_grade");
+  if (!bkGrade) return;
+  const NO_TOPIC = "بدون تصنيف";
+
+  function norm(t) { return String(t || "").replace(/\s+/g, " ").trim(); }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function parseBulk(raw) {
+    const blocks = String(raw || "").split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+    const items = [];
+    let invalid = 0;
+    let currentTopic = "";
+    blocks.forEach(block => {
+      const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+      if (lines[0] && lines[0].startsWith("#")) currentTopic = lines.shift().slice(1).trim();
+      if (!lines.length) return;
+      const text = lines[0];
+      const options = [];
+      let correctIndex = 0;
+      let stars = 0;
+      lines.slice(1).forEach((line, i) => {
+        if (line.startsWith("*")) { correctIndex = i; stars++; options.push(line.slice(1).trim()); }
+        else options.push(line);
+      });
+      if (options.length < 2 || stars !== 1 || options.some(o => !o)) { invalid++; return; }
+      items.push({ text, options, correctIndex, topic: currentTopic });
+    });
+    return { items, invalid };
+  }
+
+  function pickBalanced(pool, n) {
+    const groups = {};
+    shuffle(pool).forEach(q => {
+      const k = q.topic || NO_TOPIC;
+      (groups[k] = groups[k] || []).push(q);
+    });
+    const lists = Object.values(groups);
+    lists.forEach(g => g.sort((a, b) => (a.usedCount || 0) - (b.usedCount || 0)));
+    const out = [];
+    let i = 0;
+    while (out.length < n && lists.some(l => l.length)) {
+      const l = lists[i % lists.length];
+      if (l.length) out.push(l.shift());
+      i++;
+    }
+    return shuffle(out);
+  }
+
+  const bkTotal = document.getElementById("bk_total");
+  const bkText = document.getElementById("bk_text");
+  const bkAddMsg = document.getElementById("bk_addMsg");
+  const bkExamSelect = document.getElementById("bk_examSelect");
+  const bkTopicsBox = document.getElementById("bk_topics");
+  const bkGenMsg = document.getElementById("bk_genMsg");
+  const bkFilter = document.getElementById("bk_filter");
+  const bkList = document.getElementById("bk_list");
+  let bankCache = [];
+  let topicsList = [];
+
+  function say(el, ok, msg) {
+    el.style.color = ok ? "var(--success)" : "var(--danger)";
+    el.textContent = msg;
+  }
+
+  function renderTopics() {
+    const counts = {};
+    bankCache.forEach(q => { const k = q.topic || NO_TOPIC; counts[k] = (counts[k] || 0) + 1; });
+    topicsList = Object.keys(counts).sort((a, b) => a.localeCompare(b, "ar"));
+    bkTotal.textContent = bankCache.length
+      ? `في البنك ${bankCache.length} سؤال في ${topicsList.length} تصنيف.`
+      : "البنك فاضي لهذه المرحلة.";
+    bkTopicsBox.innerHTML = topicsList.length
+      ? topicsList.map((t, i) => `
+          <label class="option-row">
+            <input type="checkbox" class="bk-topic-check" value="${i}" checked>
+            <span>${escapeHtml(t)}</span>
+            <span class="text-xs opacity-60">(${counts[t]})</span>
+          </label>`).join("")
+      : `<p class="text-sm opacity-60">أضف أسئلة للبنك أولاً.</p>`;
+    const keep = bkFilter.value;
+    bkFilter.innerHTML = `<option value="">كل التصنيفات</option>` +
+      topicsList.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+    if (topicsList.includes(keep)) bkFilter.value = keep;
+  }
+
+  function renderList() {
+    const f = bkFilter.value;
+    const rows = bankCache
+      .filter(q => !f || (q.topic || NO_TOPIC) === f)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (!rows.length) {
+      bkList.innerHTML = `<p class="text-sm opacity-60">لا توجد أسئلة.</p>`;
+      return;
+    }
+    bkList.innerHTML = "";
+    rows.slice(0, 100).forEach(q => {
+      const right = (q.options || [])[q.correctIndex] || "";
+      bkList.insertAdjacentHTML("beforeend", `
+        <div class="item-card items-start">
+          <div class="flex-1">
+            <div class="font-bold text-sm">${escapeHtml(q.text)}</div>
+            <div class="text-xs opacity-70 mt-1">✅ ${escapeHtml(right)} · 🏷️ ${escapeHtml(q.topic || NO_TOPIC)} · اتستخدم ${q.usedCount || 0} مرة</div>
+          </div>
+          <button class="btn btn-danger btn-sm" data-bkdel="${q.id}">حذف</button>
+        </div>`);
+    });
+    if (rows.length > 100) {
+      bkList.insertAdjacentHTML("beforeend", `<p class="text-xs opacity-60">معروض أول 100 سؤال من ${rows.length}. استخدم الفلتر لتضييق القائمة.</p>`);
+    }
+    bkList.querySelectorAll("[data-bkdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("حذف السؤال من البنك؟")) return;
+      await deleteDoc(doc(db, "questionBank", b.dataset.bkdel));
+      await loadBank();
+    }));
+  }
+
+  async function loadBank() {
+    bkList.innerHTML = `<div class="item-card skeleton h-14"></div>`;
+    const snap = await getDocs(query(collection(db, "questionBank"), where("grade", "==", bkGrade.value)));
+    bankCache = [];
+    snap.forEach(d => bankCache.push({ id: d.id, ...d.data() }));
+    renderTopics();
+    renderList();
+  }
+
+  async function loadExamOptions() {
+    const snap = await getDocs(collection(db, "exams"));
+    const opts = [`<option value="">اختر امتحاناً...</option>`];
+    snap.forEach(d => {
+      const e = d.data();
+      opts.push(`<option value="${d.id}">${escapeHtml(e.title || "امتحان")} — ${GRADE_LABELS[e.grade] || e.grade}</option>`);
+    });
+    bkExamSelect.innerHTML = opts.join("");
+  }
+
+  async function addToBank(items, grade) {
+    bkGrade.value = grade;
+    await loadBank();
+    const seen = new Set(bankCache.map(q => norm(q.text)));
+    let added = 0;
+    let skipped = 0;
+    const jobs = [];
+    items.forEach(it => {
+      const key = norm(it.text);
+      if (!key || seen.has(key)) { skipped++; return; }
+      seen.add(key);
+      added++;
+      jobs.push(addDoc(collection(db, "questionBank"), {
+        grade,
+        text: norm(it.text),
+        options: it.options,
+        correctIndex: it.correctIndex,
+        topic: it.topic || "",
+        usedCount: 0,
+        createdAt: Date.now()
+      }));
+    });
+    await Promise.all(jobs);
+    await loadBank();
+    return { added, skipped };
+  }
+
+  bkGrade.addEventListener("change", loadBank);
+  bkFilter.addEventListener("change", renderList);
+
+  document.getElementById("bk_addBtn").addEventListener("click", async () => {
+    const { items, invalid } = parseBulk(bkText.value);
+    if (!items.length) {
+      say(bkAddMsg, false, invalid
+        ? `ما اتعرفش أي سؤال صالح (${invalid} سؤال ناقص أو مفيهوش علامة * واحدة قدام الإجابة الصحيحة).`
+        : "الصق الأسئلة الأول.");
+      return;
+    }
+    const r = await addToBank(items, bkGrade.value);
+    bkText.value = "";
+    say(bkAddMsg, true,
+      `✔ اتضاف ${r.added} سؤال للبنك` +
+      (r.skipped ? `، وتخطيت ${r.skipped} مكرر` : "") +
+      (invalid ? `، وتجاهلت ${invalid} سؤال ناقص أو بدون علامة *` : "") + ".");
+  });
+
+  document.getElementById("bk_copyExamBtn").addEventListener("click", async () => {
+    const id = bkExamSelect.value;
+    if (!id) { say(bkAddMsg, false, "اختر امتحاناً الأول."); return; }
+    const snap = await getDoc(doc(db, "exams", id));
+    if (!snap.exists()) return;
+    const d = snap.data();
+    const items = (d.questions || []).map(q => ({
+      text: norm(q.text),
+      options: q.type === "tf" ? ["صح", "خطأ"] : (q.options || []),
+      correctIndex: Number(q.correctIndex) || 0,
+      topic: q.topic || ""
+    })).filter(it => it.text && it.options.length >= 2);
+    const r = await addToBank(items, d.grade);
+    say(bkAddMsg, true,
+      `✔ اتنسخ ${r.added} سؤال لبنك ${GRADE_LABELS[d.grade] || d.grade}` +
+      (r.skipped ? `، وتخطيت ${r.skipped} موجود قبل كده` : "") + ".");
+  });
+
+  document.getElementById("bk_genBtn").addEventListener("click", async () => {
+    const grade = bkGrade.value;
+    const n = Math.max(1, Number(document.getElementById("bk_count").value) || 10);
+    const chosen = [...document.querySelectorAll(".bk-topic-check:checked")].map(c => topicsList[Number(c.value)]);
+    if (!chosen.length) { say(bkGenMsg, false, "اختر تصنيفاً واحداً على الأقل."); return; }
+    const pool = bankCache.filter(q => chosen.includes(q.topic || NO_TOPIC));
+    if (!pool.length) { say(bkGenMsg, false, "مفيش أسئلة كفاية في التصنيفات المختارة."); return; }
+    const take = Math.min(n, pool.length);
+    if (!confirm(`هيتم اختيار ${take} سؤال من ${pool.length} متاح، وإنشاء امتحان جديد يظهر للطلاب فوراً. متأكد؟`)) return;
+    const picked = pickBalanced(pool, take);
+    const title = document.getElementById("bk_title").value.trim() ||
+      `امتحان دوري — ${new Date().toLocaleDateString("ar-EG")}`;
+    const duration = Number(document.getElementById("bk_duration").value) || null;
+    const questions = picked.map(q => ({
+      text: q.text,
+      type: "mcq",
+      options: q.options,
+      correctIndex: q.correctIndex,
+      topic: q.topic || ""
+    }));
+    await addDoc(collection(db, "exams"), {
+      title, grade, duration, questions,
+      fromBank: true,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+    await Promise.all(picked.map(q => updateDoc(doc(db, "questionBank", q.id), {
+      usedCount: (q.usedCount || 0) + 1,
+      lastUsedAt: Date.now()
+    })));
+    document.getElementById("bk_title").value = "";
+    say(bkGenMsg, true,
+      `✔ تم إنشاء «${title}» بـ ${questions.length} سؤال` +
+      (take < n ? ` (البنك فيه ${take} بس)` : "") +
+      ". هتلاقيه في تبويب الامتحانات وبيظهر للطلاب دلوقتي.");
+    await loadBank();
+    loadExamsAdmin();
+    loadExamOptions();
+    if (typeof loadLessonExamOptions === "function") loadLessonExamOptions();
+  });
+
+  loadBank();
+  loadExamOptions();
+})();
