@@ -23,10 +23,10 @@
     <button class="tab-btn active" data-tab="lessons">📘 الدروس</button>
     <button class="tab-btn" data-tab="exams">📝 الامتحانات</button>
     <button class="tab-btn" data-tab="students">👥 الطلاب</button>
-<button class="tab-btn" data-tab="attendance">🗓️ الحضور والغياب</button>
+    <button class="tab-btn" data-tab="attendance">🗓️ الحضور والغياب</button>
     <button class="tab-btn" data-tab="payments">💰 المصروفات</button>
-<button class="tab-btn" data-tab="homework">📚 الواجبات</button>
-<button class="tab-btn" data-tab="challenge">🎯 التحدي</button>
+    <button class="tab-btn" data-tab="homework">📚 الواجبات</button>
+    <button class="tab-btn" data-tab="challenge">🎯 التحدي</button>
     <button class="tab-btn" data-tab="teams">🛡️ الفرق</button>
     <button class="tab-btn" data-tab="bank">🏦 بنك الأسئلة</button>
     <button class="tab-btn" data-tab="results">📊 النتائج</button>
@@ -52,7 +52,7 @@
             <option value="2">الثاني الإعدادي</option>
             <option value="3">الثالث الإعدادي</option>
             <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+            <option value="sec2">الثاني الثانوي</option>
             <option value="grammar">النحو والبلاغة</option>
           </select>
         </div>
@@ -70,7 +70,9 @@
         </div>
         <div>
           <label class="field-label">ترتيب الظهور (رقم)</label>
-                  <div>
+          <input id="lesson_order" type="number" value="1" min="1" class="field">
+        </div>
+        <div>
           <label class="field-label">فرع المادة</label>
           <select id="lesson_branch" class="field">
             <option value="">بدون تصنيف</option>
@@ -90,7 +92,6 @@
           <select id="lesson_exam" class="field">
             <option value="">بدون امتحان</option>
           </select>
-        </div>
         </div>
         <div class="sm:col-span-2 flex gap-3">
           <button type="submit" class="btn btn-primary">حفظ الدرس</button>
@@ -123,7 +124,7 @@
               <option value="2">الثاني الإعدادي</option>
               <option value="3">الثالث الإعدادي</option>
               <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+              <option value="sec2">الثاني الثانوي</option>
               <option value="grammar">النحو والبلاغة</option>
             </select>
           </div>
@@ -181,10 +182,10 @@
             <option value="2">الثاني الإعدادي</option>
             <option value="3">الثالث الإعدادي</option>
             <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+            <option value="sec2">الثاني الثانوي</option>
           </select>
         </div>
-                <div class="sm:col-span-3">
+        <div class="sm:col-span-3">
           <label class="field-label">رقم واتساب ولي الأمر (اختياري)</label>
           <input id="student_parent_phone" class="field" inputmode="tel" placeholder="مثال: 01012345678">
         </div>
@@ -211,7 +212,7 @@
             <option value="2">الثاني الإعدادي</option>
             <option value="3">الثالث الإعدادي</option>
             <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+            <option value="sec2">الثاني الثانوي</option>
           </select>
         </div>
         <div>
@@ -258,7 +259,7 @@
             <option value="2">الثاني الإعدادي</option>
             <option value="3">الثالث الإعدادي</option>
             <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+            <option value="sec2">الثاني الثانوي</option>
           </select>
         </div>
         <div>
@@ -300,7 +301,7 @@
             <option value="2">الثاني الإعدادي</option>
             <option value="3">الثالث الإعدادي</option>
             <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+            <option value="sec2">الثاني الثانوي</option>
             <option value="grammar">النحو والبلاغة</option>
           </select>
         </div>
@@ -353,7 +354,7 @@
             <option value="2">الثاني الإعدادي</option>
             <option value="3">الثالث الإعدادي</option>
             <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+            <option value="sec2">الثاني الثانوي</option>
             <option value="grammar">النحو والبلاغة</option>
           </select>
         </div>
@@ -410,7 +411,7 @@
             <option value="2">الثاني الإعدادي</option>
             <option value="3">الثالث الإعدادي</option>
             <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+            <option value="sec2">الثاني الثانوي</option>
             <option value="grammar">النحو والبلاغة</option>
           </select>
         </div>
@@ -438,7 +439,7 @@
     </div>
   </section>
 
-    <!-- ===================== تبويب بنك الأسئلة ===================== -->
+  <!-- ===================== تبويب بنك الأسئلة ===================== -->
   <section id="tab-bank" class="tab-panel hidden flex-col gap-8">
     <div class="p-5 rounded-2xl" style="background:#fff;border:1px solid var(--line)">
       <h2 class="font-bold text-lg mb-3">🏦 بنك الأسئلة</h2>
@@ -512,7 +513,7 @@
           <option value="2">الثاني الإعدادي</option>
           <option value="3">الثالث الإعدادي</option>
           <option value="sec1">الأول الثانوي</option>
-<option value="sec2">الثاني الثانوي</option>
+          <option value="sec2">الثاني الثانوي</option>
           <option value="grammar">النحو والبلاغة</option>
         </select>
       </div>
