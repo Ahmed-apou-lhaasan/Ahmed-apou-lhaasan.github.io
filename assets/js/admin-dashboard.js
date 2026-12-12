@@ -132,6 +132,9 @@ lessonForm.addEventListener("submit", async (e) => {
     title: document.getElementById("lesson_title").value.trim(),
     grade: document.getElementById("lesson_grade").value,
     type: document.getElementById("lesson_type").value,
+        branch: (document.getElementById("lesson_branch") || {}).value || "",
+    pdfUrl: ((document.getElementById("lesson_pdf") || {}).value || "").trim(),
+    examId: (document.getElementById("lesson_exam") || {}).value || "",
     content: document.getElementById("lesson_content").value.trim(),
     order: Number(document.getElementById("lesson_order").value) || 1,
     updatedAt: Date.now()
